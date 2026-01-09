@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Login - License Manager{% endblock %}
+
+{% block auth_content %}
+<div class="w-full max-w-md">
+    <div class="bg-dark-800 border border-dark-600 rounded-2xl p-8 shadow-2xl">
+        <div class="text-center mb-8">
+            <div class="w-16 h-16 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                </svg>
+            </div>
+            <h1 class="text-2xl font-bold">License Manager</h1>
+            <p class="text-gray-500 mt-1">Admin Login</p>
+        </div>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="mb-4 p-3 rounded-lg text-sm {% if category == 'error' %}bg-red-500/10 text-red-400{% else %}bg-blue-500/10 text-blue-400{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <form method="POST" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Email</label>
+                <input type="email" name="email" required
+                    class="w-full px-4 py-3 bg-dark-700 border border-dark-500 rounded-lg text-white focus:outline-none focus:border-emerald-500"
+                    placeholder="admin@example.com">
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Password</label>
+                <input type="password" name="password" required
+                    class="w-full px-4 py-3 bg-dark-700 border border-dark-500 rounded-lg text-white focus:outline-none focus:border-emerald-500"
+                    placeholder="••••••••">
+            </div>
+            
+            <div class="flex items-center">
+                <input type="checkbox" name="remember" id="remember" class="w-4 h-4 bg-dark-700 border-dark-500 rounded">
+                <label for="remember" class="ml-2 text-sm text-gray-400">Remember me</label>
+            </div>
+            
+            <button type="submit" class="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold rounded-lg transition-all">
+                Sign In
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
