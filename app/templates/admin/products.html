@@ -2,27 +2,55 @@
 {% block title %}Products - License Manager{% endblock %}
 
 {% block content %}
-<div class="mb-6">
-    <h1 class="text-2xl font-bold">Products & Tiers</h1>
-    <p class="text-gray-500">Manage products and pricing tiers</p>
+<div class="flex items-center justify-between mb-6">
+    <div>
+        <h1 class="text-2xl font-bold">Products & Tiers</h1>
+        <p class="text-gray-500">Manage products and pricing tiers</p>
+    </div>
+    <a href="{{ url_for('admin.create_product') }}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">
+        + Create Product
+    </a>
 </div>
 
 {% for product in products %}
 <div class="bg-dark-800 border border-dark-600 rounded-xl mb-6">
     <div class="p-4 border-b border-dark-600 flex items-center justify-between">
         <div>
-            <h2 class="font-semibold">{{ product.name }}</h2>
-            <p class="text-sm text-gray-500">Code: {{ product.code }}</p>
+            <div class="flex items-center gap-3">
+                <h2 class="font-semibold">{{ product.name }}</h2>
+                {% if not product.is_active %}
+                <span class="px-2 py-0.5 text-xs bg-gray-500/20 text-gray-400 rounded">Inactive</span>
+                {% endif %}
+                {% if product.require_ip_lock %}
+                <span class="px-2 py-0.5 text-xs bg-blue-500/20 text-blue-400 rounded">IP Lock</span>
+                {% endif %}
+            </div>
+            <p class="text-sm text-gray-500">Code: {{ product.code }} • {{ product.licenses.count() }} licenses</p>
         </div>
-        <a href="{{ url_for('admin.edit_tiers', id=product.id) }}" class="text-sm text-emerald-400 hover:text-emerald-300">
-            Edit Tiers
-        </a>
+        <div class="flex gap-2">
+            <a href="{{ url_for('admin.edit_tiers', id=product.id) }}" class="px-3 py-1.5 text-sm bg-dark-700 hover:bg-dark-600 rounded-lg">
+                Edit Tiers
+            </a>
+            <a href="{{ url_for('admin.edit_product', id=product.id) }}" class="px-3 py-1.5 text-sm bg-dark-700 hover:bg-dark-600 rounded-lg">
+                Edit
+            </a>
+            <form method="POST" action="{{ url_for('admin.delete_product', id=product.id) }}" class="inline" 
+                  onsubmit="return confirm('Delete this product and all its tiers?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="px-3 py-1.5 text-sm bg-red-500/20 text-red-400 hover:bg-red-500/30 rounded-lg">
+                    Delete
+                </button>
+            </form>
+        </div>
     </div>
     
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4">
         {% for tier in product.tiers %}
         <div class="bg-dark-700 rounded-lg p-4 border border-dark-600">
-            <h3 class="font-medium">{{ tier.name }}</h3>
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="font-medium">{{ tier.name }}</h3>
+                <span class="text-xs text-gray-500">{{ tier.licenses.count() }} licenses</span>
+            </div>
             <p class="text-sm text-gray-500 mb-3">{{ tier.code }}</p>
             
             <div class="space-y-2 text-sm">
@@ -49,8 +77,20 @@
                 </div>
             </div>
         </div>
+        {% else %}
+        <div class="col-span-full text-center py-8 text-gray-500">
+            <p>No tiers yet</p>
+            <a href="{{ url_for('admin.create_tier', product_id=product.id) }}" class="text-emerald-400 hover:text-emerald-300 text-sm">+ Add Tier</a>
+        </div>
         {% endfor %}
     </div>
+</div>
+{% else %}
+<div class="bg-dark-800 border border-dark-600 rounded-xl p-12 text-center">
+    <p class="text-gray-500 mb-4">No products yet</p>
+    <a href="{{ url_for('admin.create_product') }}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">
+        Create First Product
+    </a>
 </div>
 {% endfor %}
 {% endblock %}

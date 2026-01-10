@@ -46,23 +46,57 @@
     </div>
 </div>
 
+<!-- Bulk Actions Bar -->
+<div class="bg-dark-800 border border-dark-600 rounded-xl p-4 mb-4">
+    <div class="flex flex-wrap items-center gap-4">
+        <span class="text-sm text-gray-400">Bulk Actions:</span>
+        <form id="bulkForm" method="POST" action="{{ url_for('admin.bulk_license_action') }}" class="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" id="bulkAction" value="">
+            <div id="selectedIds"></div>
+            
+            <button type="button" onclick="doBulkAction('activate')" class="px-3 py-1.5 bg-green-500/20 text-green-400 hover:bg-green-500/30 rounded text-sm">Activate</button>
+            <button type="button" onclick="doBulkAction('suspend')" class="px-3 py-1.5 bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30 rounded text-sm">Suspend</button>
+            <button type="button" onclick="doBulkAction('revoke')" class="px-3 py-1.5 bg-red-500/20 text-red-400 hover:bg-red-500/30 rounded text-sm">Revoke</button>
+            <button type="button" onclick="doBulkAction('clear_ips')" class="px-3 py-1.5 bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 rounded text-sm">Clear IPs</button>
+            <button type="button" onclick="doBulkAction('purge')" class="px-3 py-1.5 bg-orange-500/20 text-orange-400 hover:bg-orange-500/30 rounded text-sm">Purge Data</button>
+            <button type="button" onclick="doBulkAction('delete')" class="px-3 py-1.5 bg-red-600 text-white hover:bg-red-700 rounded text-sm">Delete Selected</button>
+        </form>
+        
+        <div class="flex-1"></div>
+        
+        <!-- Delete All -->
+        <button type="button" onclick="document.getElementById('deleteAllModal').classList.remove('hidden')" 
+            class="px-3 py-1.5 bg-red-900 text-red-300 hover:bg-red-800 rounded text-sm border border-red-700">
+            ⚠ Delete ALL Licenses
+        </button>
+    </div>
+</div>
+
 <!-- Licenses Table -->
+<form id="licenseTableForm">
 <div class="bg-dark-800 border border-dark-600 rounded-xl overflow-hidden">
     <table class="w-full">
         <thead class="bg-dark-700">
             <tr>
+                <th class="px-4 py-3 text-left">
+                    <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" class="w-4 h-4 bg-dark-600 border-dark-500 rounded">
+                </th>
                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">License Key</th>
                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Tier</th>
                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Customer</th>
                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Status</th>
                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Expires</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Activations</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">IPs</th>
                 <th class="px-4 py-3 text-right text-xs font-medium text-gray-400 uppercase">Actions</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-dark-600">
             {% for license in licenses.items %}
             <tr class="hover:bg-dark-700">
+                <td class="px-4 py-3">
+                    <input type="checkbox" name="license_check" value="{{ license.id }}" class="license-checkbox w-4 h-4 bg-dark-600 border-dark-500 rounded">
+                </td>
                 <td class="px-4 py-3">
                     <a href="{{ url_for('admin.view_license', id=license.id) }}" class="font-mono text-sm text-emerald-400 hover:text-emerald-300">
                         {{ license.license_key }}
@@ -100,25 +134,40 @@
                     {% endif %}
                 </td>
                 <td class="px-4 py-3">
-                    <span class="text-sm">{{ license.current_activations }}/{{ license.max_activations }}</span>
+                    <span class="text-sm {% if license.allowed_ips %}text-blue-400{% else %}text-gray-500{% endif %}">
+                        {{ (license.allowed_ips or [])|length }}/{{ license.product.max_ip_addresses }}
+                    </span>
                 </td>
                 <td class="px-4 py-3 text-right">
-                    <a href="{{ url_for('admin.view_license', id=license.id) }}" class="text-gray-400 hover:text-white">
-                        <svg class="w-5 h-5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                        </svg>
-                    </a>
+                    <div class="flex items-center justify-end gap-2">
+                        <a href="{{ url_for('admin.view_license', id=license.id) }}" class="text-gray-400 hover:text-white" title="View">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                        </a>
+                        <a href="{{ url_for('admin.edit_license', id=license.id) }}" class="text-gray-400 hover:text-blue-400" title="Edit">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </a>
+                        <a href="{{ url_for('admin.manage_license_ips', id=license.id) }}" class="text-gray-400 hover:text-blue-400" title="Manage IPs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/>
+                            </svg>
+                        </a>
+                    </div>
                 </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="7" class="px-4 py-8 text-center text-gray-500">No licenses found</td>
+                <td colspan="8" class="px-4 py-8 text-center text-gray-500">No licenses found</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
+</form>
 
 <!-- Pagination -->
 {% if licenses.pages > 1 %}
@@ -135,4 +184,69 @@
     {% endfor %}
 </div>
 {% endif %}
+
+<!-- Delete All Modal -->
+<div id="deleteAllModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="bg-dark-800 border border-dark-600 rounded-xl p-6 max-w-md mx-4">
+        <h2 class="text-xl font-bold text-red-400 mb-4">⚠ Delete ALL Licenses</h2>
+        <p class="text-gray-400 mb-4">This will permanently delete <strong>ALL {{ counts.all }} licenses</strong> and their data. This cannot be undone!</p>
+        <form method="POST" action="{{ url_for('admin.delete_all_licenses') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-4">
+                <label class="block text-sm text-gray-400 mb-2">Type <span class="text-red-400 font-mono">DELETE ALL</span> to confirm:</label>
+                <input type="text" name="confirm" placeholder="DELETE ALL" required
+                    class="w-full px-4 py-2 bg-dark-700 border border-dark-500 rounded-lg focus:outline-none focus:border-red-500">
+            </div>
+            <div class="flex gap-3">
+                <button type="button" onclick="document.getElementById('deleteAllModal').classList.add('hidden')" 
+                    class="flex-1 px-4 py-2 bg-dark-700 hover:bg-dark-600 rounded-lg">Cancel</button>
+                <button type="submit" class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg">Delete All</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.license-checkbox');
+    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+}
+
+function doBulkAction(action) {
+    const checkboxes = document.querySelectorAll('.license-checkbox:checked');
+    if (checkboxes.length === 0) {
+        alert('Please select at least one license');
+        return;
+    }
+    
+    const actionNames = {
+        'delete': 'DELETE',
+        'purge': 'PURGE all data from',
+        'suspend': 'SUSPEND',
+        'activate': 'ACTIVATE',
+        'revoke': 'REVOKE',
+        'clear_ips': 'CLEAR IPs for'
+    };
+    
+    if (!confirm(`${actionNames[action]} ${checkboxes.length} selected license(s)?`)) {
+        return;
+    }
+    
+    document.getElementById('bulkAction').value = action;
+    
+    // Clear and repopulate selected IDs
+    const container = document.getElementById('selectedIds');
+    container.innerHTML = '';
+    checkboxes.forEach(cb => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'license_ids';
+        input.value = cb.value;
+        container.appendChild(input);
+    });
+    
+    document.getElementById('bulkForm').submit();
+}
+</script>
 {% endblock %}
